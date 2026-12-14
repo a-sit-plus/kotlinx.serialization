@@ -90,6 +90,7 @@ public final class kotlinx/serialization/cbor/CborBuilder {
 	public final fun getEncodeObjectTags ()Z
 	public final fun getEncodeValueTags ()Z
 	public final fun getIgnoreUnknownKeys ()Z
+	public final fun getMaxNestingDepth ()I
 	public final fun getPreferCborLabelsOverNames ()Z
 	public final fun getSerializersModule ()Lkotlinx/serialization/modules/SerializersModule;
 	public final fun getUseDefiniteLengthEncoding ()Z
@@ -104,6 +105,7 @@ public final class kotlinx/serialization/cbor/CborBuilder {
 	public final fun setEncodeObjectTags (Z)V
 	public final fun setEncodeValueTags (Z)V
 	public final fun setIgnoreUnknownKeys (Z)V
+	public final fun setMaxNestingDepth (I)V
 	public final fun setPreferCborLabelsOverNames (Z)V
 	public final fun setSerializersModule (Lkotlinx/serialization/modules/SerializersModule;)V
 	public final fun setUseDefiniteLengthEncoding (Z)V
@@ -136,6 +138,7 @@ public final class kotlinx/serialization/cbor/CborConfiguration {
 	public final fun getEncodeObjectTags ()Z
 	public final fun getEncodeValueTags ()Z
 	public final fun getIgnoreUnknownKeys ()Z
+	public final fun getMaxNestingDepth ()I
 	public final fun getPreferCborLabelsOverNames ()Z
 	public final fun getUseDefiniteLengthEncoding ()Z
 	public final fun getVerifyKeyTags ()Z

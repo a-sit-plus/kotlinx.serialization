@@ -161,6 +161,7 @@ private class CborImpl(
  * and adjusted with [builderAction].
  */
 @ExperimentalSerializationApi
+@OptIn(UnstableCborElementApi::class)
 public fun Cbor(from: Cbor = Cbor, builderAction: CborBuilder.() -> Unit): Cbor {
     val builder = CborBuilder(from)
     builder.builderAction()
@@ -179,6 +180,7 @@ public fun Cbor(from: Cbor = Cbor, builderAction: CborBuilder.() -> Unit): Cbor 
             builder.alwaysUseByteString,
             builder.decodeIntegersWithOverflow,
             builder.decodeEmptyMapAsNull,
+            builder.maxNestingDepth,
         ),
         builder.serializersModule
     )
@@ -321,6 +323,18 @@ public class CborBuilder internal constructor(cbor: Cbor) {
      * decode only `null` (`0xF6`) as `null`, and an empty map as a map.
      */
     public var decodeEmptyMapAsNull: Boolean = cbor.configuration.decodeEmptyMapAsNull
+
+    /**
+     * Specifies the maximum allowed depth of nested arrays and maps when reading a [CborElement], as
+     * [Cbor.decodeFromByteArray] does for a `CborElement` and [CborDecoder.decodeCborElement] for a custom serializer.
+     * Deeper input is rejected, to prevent a stack overflow. `400` by default, as in kotlinx-serialization-json.
+     *
+     * Setting it higher than the default value requires a careful approach and testing. Remember that even if the parser
+     * succeeds with a higher depth limit, created [CborElement]s may still throw stack overflow errors on operations
+     * such as `toString()` or `hashCode()`.
+     */
+    @UnstableCborElementApi
+    public var maxNestingDepth: Int = cbor.configuration.maxNestingDepth
 
     /**
      * Module with contextual and polymorphic serializers to be used in the resulting [Cbor] instance.

@@ -13,12 +13,23 @@ import kotlinx.serialization.cbor.*
  */
 @UnstableCborElementApi
 internal class CborTreeReader(
-    //no config values make sense here, because we have no "schema".
-    //we cannot validate tags, or disregard nulls, can we?!
-    //still, this needs to go here, in case it evolves to a point where we need to respect certain config values
-    @Suppress("UNUSED") private val configuration: CborConfiguration,
+    // there is no schema here, so the only configuration value that applies is maxNestingDepth
+    private val configuration: CborConfiguration,
     private val parser: StreamingCborParser
 ) {
+    /** The number of arrays and maps that enclose the item being read. */
+    private var depth = 0
+
+    /** Reads an array or a map, rejecting input nested deeper than [CborConfiguration.maxNestingDepth]. */
+    private inline fun <T> nested(read: () -> T): T {
+        if (++depth > configuration.maxNestingDepth) throw CborDecodingException(
+            "CBOR input is too nested and may be impossible to parse without stack overflow. " +
+                "Current nesting limit is ${configuration.maxNestingDepth}. " +
+                "To adjust it, use 'maxNestingDepth' in 'Cbor {}' builder."
+        )
+        return read().also { depth-- }
+    }
+
     /**
      * Reads the next CBOR element from the parser.
      */
@@ -50,11 +61,11 @@ internal class CborTreeReader(
             }
 
             HEADER_ARRAY -> { // Major type 4: array
-                readArray(tags)
+                nested { readArray(tags) }
             }
 
             HEADER_MAP -> { // Major type 5: map
-                readMap(tags)
+                nested { readMap(tags) }
             }
 
             HEADER_SIMPLE -> { // Major type 7: simple/float/break

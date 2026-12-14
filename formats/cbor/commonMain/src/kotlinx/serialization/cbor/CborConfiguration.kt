@@ -101,6 +101,14 @@ import kotlinx.serialization.*
  * kotlinx.serialization has always done. This is not CBOR-compliant: `{}` and `null` cannot be told apart, and a class
  * whose properties all have defaults, which is encoded as `{}` unless [encodeDefaults] is set, decodes as `null`. Set
  * it to `false` to decode only `null` (`0xF6`) as `null`, and an empty map as a map.
+ *
+ * @param maxNestingDepth Specifies the maximum allowed depth of nested arrays and maps when reading a [CborElement], as
+ * [Cbor.decodeFromByteArray] does for a `CborElement` and [CborDecoder.decodeCborElement] for a custom serializer.
+ * Deeper input is rejected, to prevent a stack overflow. `400` by default, as in kotlinx-serialization-json.
+ *
+ * Setting it higher than the default value requires a careful approach and testing. Remember that even if the parser
+ * succeeds with a higher depth limit, created [CborElement]s may still throw stack overflow errors on operations
+ * such as `toString()` or `hashCode()`.
  */
 @ExperimentalSerializationApi
 public class CborConfiguration internal constructor(
@@ -117,13 +125,17 @@ public class CborConfiguration internal constructor(
     public val alwaysUseByteString: Boolean,
     public val decodeIntegersWithOverflow: Boolean,
     public val decodeEmptyMapAsNull: Boolean,
+    @UnstableCborElementApi
+    public val maxNestingDepth: Int = 400,
 ) {
+    @OptIn(UnstableCborElementApi::class)
     override fun toString(): String {
         return "CborConfiguration(encodeDefaults=$encodeDefaults, ignoreUnknownKeys=$ignoreUnknownKeys, " +
             "encodeKeyTags=$encodeKeyTags, encodeValueTags=$encodeValueTags, encodeObjectTags=$encodeObjectTags, " +
             "verifyKeyTags=$verifyKeyTags, verifyValueTags=$verifyValueTags, verifyObjectTags=$verifyObjectTags, " +
             "useDefiniteLengthEncoding=$useDefiniteLengthEncoding, " +
             "preferCborLabelsOverNames=$preferCborLabelsOverNames, alwaysUseByteString=$alwaysUseByteString, " +
-            "decodeIntegersWithOverflow=$decodeIntegersWithOverflow, decodeEmptyMapAsNull=$decodeEmptyMapAsNull)"
+            "decodeIntegersWithOverflow=$decodeIntegersWithOverflow, decodeEmptyMapAsNull=$decodeEmptyMapAsNull, " +
+            "maxNestingDepth=$maxNestingDepth)"
     }
 }
