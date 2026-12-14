@@ -96,6 +96,11 @@ import kotlinx.serialization.*
  * reject integers beyond the signed range of the type; unsigned types then accept their own range, plus negative values
  * within the range of their signed counterpart, which earlier versions wrote. Either way, an integer map key beyond the
  * [Long] range is an unknown key: it never wraps onto a [CborLabel].
+ *
+ * @param decodeEmptyMapAsNull Specifies whether an empty map (`0xA0`) decodes as `null` for a nullable value, as
+ * kotlinx.serialization has always done. This is not CBOR-compliant: `{}` and `null` cannot be told apart, and a class
+ * whose properties all have defaults, which is encoded as `{}` unless [encodeDefaults] is set, decodes as `null`. Set
+ * it to `false` to decode only `null` (`0xF6`) as `null`, and an empty map as a map.
  */
 @ExperimentalSerializationApi
 public class CborConfiguration internal constructor(
@@ -111,6 +116,7 @@ public class CborConfiguration internal constructor(
     public val preferCborLabelsOverNames: Boolean,
     public val alwaysUseByteString: Boolean,
     public val decodeIntegersWithOverflow: Boolean,
+    public val decodeEmptyMapAsNull: Boolean,
 ) {
     override fun toString(): String {
         return "CborConfiguration(encodeDefaults=$encodeDefaults, ignoreUnknownKeys=$ignoreUnknownKeys, " +
@@ -118,6 +124,6 @@ public class CborConfiguration internal constructor(
             "verifyKeyTags=$verifyKeyTags, verifyValueTags=$verifyValueTags, verifyObjectTags=$verifyObjectTags, " +
             "useDefiniteLengthEncoding=$useDefiniteLengthEncoding, " +
             "preferCborLabelsOverNames=$preferCborLabelsOverNames, alwaysUseByteString=$alwaysUseByteString, " +
-            "decodeIntegersWithOverflow=$decodeIntegersWithOverflow)"
+            "decodeIntegersWithOverflow=$decodeIntegersWithOverflow, decodeEmptyMapAsNull=$decodeEmptyMapAsNull)"
     }
 }

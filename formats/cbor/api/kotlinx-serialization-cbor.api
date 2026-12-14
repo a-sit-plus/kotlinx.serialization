@@ -83,6 +83,7 @@ public final class kotlinx/serialization/cbor/CborBoolean$Companion {
 
 public final class kotlinx/serialization/cbor/CborBuilder {
 	public final fun getAlwaysUseByteString ()Z
+	public final fun getDecodeEmptyMapAsNull ()Z
 	public final fun getDecodeIntegersWithOverflow ()Z
 	public final fun getEncodeDefaults ()Z
 	public final fun getEncodeKeyTags ()Z
@@ -96,6 +97,7 @@ public final class kotlinx/serialization/cbor/CborBuilder {
 	public final fun getVerifyObjectTags ()Z
 	public final fun getVerifyValueTags ()Z
 	public final fun setAlwaysUseByteString (Z)V
+	public final fun setDecodeEmptyMapAsNull (Z)V
 	public final fun setDecodeIntegersWithOverflow (Z)V
 	public final fun setEncodeDefaults (Z)V
 	public final fun setEncodeKeyTags (Z)V
@@ -127,6 +129,7 @@ public final class kotlinx/serialization/cbor/CborByteString$Companion {
 
 public final class kotlinx/serialization/cbor/CborConfiguration {
 	public final fun getAlwaysUseByteString ()Z
+	public final fun getDecodeEmptyMapAsNull ()Z
 	public final fun getDecodeIntegersWithOverflow ()Z
 	public final fun getEncodeDefaults ()Z
 	public final fun getEncodeKeyTags ()Z
