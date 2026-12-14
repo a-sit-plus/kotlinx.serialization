@@ -55,6 +55,11 @@ internal sealed class AbstractCborWriter(
     }
 
     final override fun encodeElementTags(tags: ULongArray) {
+        // a CborElement is being written: the tags of the property around it cannot be optional
+        if (rawElementTagPosition == RawElementTagPosition.VALUE && propertyValueTags != null) {
+            cbor.configuration.requireValueTagsAroundCborElement()
+        }
+        propertyValueTags = null
         when (rawElementTagPosition) {
             RawElementTagPosition.KEY -> if (cbor.configuration.encodeKeyTags) encodeTags(tags)
             RawElementTagPosition.VALUE -> if (cbor.configuration.encodeValueTags) encodeTags(tags)
@@ -62,7 +67,17 @@ internal sealed class AbstractCborWriter(
         rawElementTagPosition = RawElementTagPosition.VALUE
     }
 
-    protected fun setRawElementTagPosition(descriptor: SerialDescriptor, index: Int) {
+    /** The [ValueTags] of the property being encoded, whether or not they are written. */
+    private var propertyValueTags: ULongArray? = null
+
+    /** Starts the element at [index] of [descriptor]: checks its annotations and notes where its tags go. */
+    protected fun startElement(descriptor: SerialDescriptor, index: Int) {
+        descriptor.throwIfCborElementHasIncompatibleAnnotations(index, cbor.configuration)
+        setRawElementTagPosition(descriptor, index)
+        propertyValueTags = descriptor.getValueTags(index)
+    }
+
+    private fun setRawElementTagPosition(descriptor: SerialDescriptor, index: Int) {
         rawElementTagPosition =
             if (!descriptor.hasArrayTag() && descriptor.kind == StructureKind.MAP && index % 2 == 0) {
                 RawElementTagPosition.KEY
@@ -217,8 +232,7 @@ internal sealed class AbstractCborWriter(
     }
 
     override fun encodeElement(descriptor: SerialDescriptor, index: Int): Boolean {
-        descriptor.throwIfCborElementHasIncompatibleAnnotations(index)
-        setRawElementTagPosition(descriptor, index)
+        startElement(descriptor, index)
         val destination = getDestination()
         encodeByteArrayAsByteString = descriptor.isByteString(index)
 
@@ -389,8 +403,7 @@ internal class StructuredCborWriter(cbor: Cbor) : AbstractCborWriter(cbor) {
 
 
     override fun encodeElement(descriptor: SerialDescriptor, index: Int): Boolean {
-        descriptor.throwIfCborElementHasIncompatibleAnnotations(index)
-        setRawElementTagPosition(descriptor, index)
+        startElement(descriptor, index)
         encodeByteArrayAsByteString = descriptor.isByteString(index)
         //TODO check if cborelement and be done
         val name = descriptor.getElementName(index)
