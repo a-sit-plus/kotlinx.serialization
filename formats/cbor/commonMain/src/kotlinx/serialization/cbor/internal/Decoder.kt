@@ -385,10 +385,43 @@ internal class StreamingCborParser(
         val headerByte = peekCurByteOrFail()
         if ((headerByte and MAJOR_TYPE_MASK) != HEADER_STRING)
             throw CborDecodingException("start of string", headerByte)
-        val arr = readBytes()
-        val ans = arr.decodeToString()
+        val ans = readText()
         readByte()
         return ans to collectedTags
+    }
+
+    /**
+     * Reads a text string. Its UTF-8 must be valid, and each chunk of an indefinite-length text string must be valid
+     * on its own, so a chunk cannot split a code point
+     * ([RFC 8949, Section 3.2.3](https://www.rfc-editor.org/rfc/rfc8949.html#section-3.2.3)).
+     */
+    private fun readText(): String {
+        val headerByte = peekCurByteOrFail()
+        if (headerByte and ADDITIONAL_INFO_MASK != ADDITIONAL_INFORMATION_INDEFINITE_LENGTH) {
+            return readBytes().decodeUtf8()
+        }
+        readByte()
+        val text = StringBuilder()
+        while (!isEnd()) {
+            val header = peekCurByteOrFail()
+            if (header and MAJOR_TYPE_MASK != HEADER_STRING) {
+                throw CborDecodingException("a header of a chunk with a major type bits matching $HEADER_STRING", header)
+            }
+            if (header and ADDITIONAL_INFO_MASK == ADDITIONAL_INFORMATION_INDEFINITE_LENGTH) {
+                throw CborDecodingException("a fixed-length chunk", header)
+            }
+            val length = readUnsignedIntegerIgnoringMajorType { "length of a fixed-length chunk" }
+                .asSizedElementLength(HEADER_STRING)
+            text.append(input.readExactNBytes(length).decodeUtf8())
+            readByte()
+        }
+        return text.toString()
+    }
+
+    private fun ByteArray.decodeUtf8(): String = try {
+        decodeToString(throwOnInvalidSequence = true)
+    } catch (e: CharacterCodingException) {
+        throw CborDecodingException("Text string is not valid UTF-8")
     }
 
     private fun readBytes(): ByteArray {
@@ -451,8 +484,7 @@ internal class StreamingCborParser(
         val collectedTags = processTags(null)
         val majorType = peekCurByteOrFail()
         return if ((majorType and MAJOR_TYPE_MASK) == HEADER_STRING) {
-            val arr = readBytes()
-            val ans = arr.decodeToString()
+            val ans = readText()
             readByte()
             Triple(ans, null, collectedTags)
         } else {
